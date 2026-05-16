@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import '../app_route_observer.dart';
 import '../models/booking_model.dart';
 import '../services/booking_service.dart';
 import '../services/pdf_export_service.dart';
@@ -23,7 +24,7 @@ class BookingsScreen extends StatefulWidget {
   BookingsScreenState createState() => BookingsScreenState();
 }
 
-class BookingsScreenState extends State<BookingsScreen> {
+class BookingsScreenState extends State<BookingsScreen> with RouteAware {
   static List<Booking> _cachedBookings = [];
 
   late Future<List<Booking>> _bookingsFuture;
@@ -32,6 +33,28 @@ class BookingsScreenState extends State<BookingsScreen> {
   void initState() {
     super.initState();
     _bookingsFuture = _loadBookings();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    appRouteObserver.unsubscribe(this);
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic>) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
+    // Closed Event Details (or similar) while MainShell route was underneath — reload list.
+    refresh();
   }
 
   Future<List<Booking>> _loadBookings() async {

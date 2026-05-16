@@ -15,6 +15,9 @@ class _MainScreenState extends State<MainScreen> {
   /// Bumped when switching back to Home so it reloads catalog (incl. Firestore events).
   int _homeVisitVersion = 0;
 
+  /// Reload Bookings tab list whenever user selects it (IndexedStack keeps state alive).
+  final GlobalKey<BookingsScreenState> _bookingsKey = GlobalKey<BookingsScreenState>();
+
   void _onTabTapped(int index) {
     // Dismiss keyboard whenever the user switches tabs
     FocusManager.instance.primaryFocus?.unfocus();
@@ -28,6 +31,11 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
     setState(() => _currentIndex = index);
+    if (index == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _bookingsKey.currentState?.refresh();
+      });
+    }
   }
 
   @override
@@ -40,7 +48,7 @@ class _MainScreenState extends State<MainScreen> {
         sizing: StackFit.expand,
         children: [
           HomeScreen(homeVisitVersion: _homeVisitVersion),
-          const BookingsScreen(),
+          BookingsScreen(key: _bookingsKey),
           const ProfileScreen(),
         ],
       ),
